@@ -19,6 +19,6 @@ __pycache__/
 allure-results/
 allure-report/
 
-# OS
+# OSt
 .DS_Store
 Thumbs.db
