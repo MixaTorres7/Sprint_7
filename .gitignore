@@ -1,0 +1,24 @@
+# Virtual environment
+venv/
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Allure
+allure-results/
+allure-report/
+
+# OSt
+.DS_Store
+Thumbs.db
