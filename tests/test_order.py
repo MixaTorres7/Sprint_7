@@ -1,6 +1,7 @@
 import pytest
 import requests
 import allure
+from tests.data import ORDER_DATA, ORDER_COLORS
 
 
 @allure.suite("Тесты API заказов")
@@ -8,24 +9,14 @@ class TestOrder:
 
     @allure.title("Тест создания заказа с разными цветами")
     @pytest.mark.parametrize("color", [
-        ["BLACK"],
-        ["GREY"],
-        ["BLACK", "GREY"],
-        []
+        ORDER_COLORS["BLACK"],
+        ORDER_COLORS["GREY"],
+        ORDER_COLORS["BOTH"],
+        ORDER_COLORS["NONE"]
     ])
     def test_create_order_with_color(self, base_url, color):
         with allure.step(f"Создание заказа с цветом: {color}"):
-            payload = {
-                "firstName": "Naruto",
-                "lastName": "Uchiha",
-                "address": "Konoha, 142 apt.",
-                "metroStation": 4,
-                "phone": "+7 800 355 35 35",
-                "rentTime": 5,
-                "deliveryDate": "2024-12-31",
-                "comment": "Saske, come back to Konoha",
-                "color": color
-            }
+            payload = {**ORDER_DATA, "color": color}
             response = requests.post(f"{base_url}/api/v1/orders", json=payload)
         
         with allure.step("Проверка успешного создания заказа"):
