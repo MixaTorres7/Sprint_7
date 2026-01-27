@@ -21,7 +21,10 @@ class TestOrder:
         
         with allure.step("Проверка успешного создания заказа"):
             assert response.status_code == 201
-            assert "track" in response.json()
+            response_data = response.json()
+            assert len(response_data) == 1
+            assert "track" in response_data
+            assert isinstance(response_data["track"], int)
 
     @allure.title("Тест получения списка заказов")
     def test_get_orders_list(self, base_url):
@@ -30,5 +33,6 @@ class TestOrder:
         
         with allure.step("Проверка ответа сервера"):
             assert response.status_code == 200
-            assert "orders" in response.json()
-            assert isinstance(response.json()["orders"], list)
+            response_data = response.json()
+            assert "orders" in response_data
+            assert isinstance(response_data["orders"], list)

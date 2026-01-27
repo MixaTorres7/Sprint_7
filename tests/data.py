@@ -30,7 +30,15 @@ COURIER_MISSING_FIELD_DATA = [
 ]
 
 LOGIN_MISSING_FIELD_DATA = [
-    ({"login": "nonexistent_user"}, "Недостаточно данных для входа"),
-    ({"password": "some_password"}, "Недостаточно данных для входа"),
-    ({}, "Недостаточно данных для входа")
+    {"login": "nonexistent_user"},
+    {"password": "some_password"},
+    {}
 ]
+
+INVALID_PASSWORD = "wrong_password"
+
+NON_EXISTENT_COURIER_ID = 999999
+
+DUPLICATE_LOGIN_NEW_PASSWORD = "newpass"
+
+SUFFIX_RANGE = (100000, 999999)
