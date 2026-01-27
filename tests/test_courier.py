@@ -2,17 +2,15 @@ import requests
 import pytest
 import random
 import allure
-from conftest import create_courier
+from conftest import get_courier_data
+from tests.data import COURIER_TEST_DATA, COURIER_MISSING_FIELD_DATA, LOGIN_MISSING_FIELD_DATA
 
 
 @allure.suite("Тесты API курьеров")
 class TestCourier:
     
     @allure.title("Тест успешного создания курьера")
-    @pytest.mark.parametrize("login, password, first_name", [
-        ("test_user", "pass123", "Ivan"),
-        ("test_user", "pass456", "Petr")
-    ])
+    @pytest.mark.parametrize("login, password, first_name", COURIER_TEST_DATA)
     def test_create_courier_success(self, base_url, delete_courier, login, password, first_name):
         """Тест успешного создания курьера"""
         with allure.step("Генерация уникальных данных для курьера"):
@@ -29,6 +27,7 @@ class TestCourier:
         
         with allure.step("Проверка успешного создания курьера"):
             assert response.status_code == 201
+            assert response.json() == {"ok": True}
         
         with allure.step("Добавление курьера в список для удаления"):
             delete_courier.append({"login": payload["login"], "password": payload["password"]})
@@ -37,7 +36,7 @@ class TestCourier:
     def test_create_courier_duplicate_login(self, base_url, delete_courier):
         """Тест создания курьера с дублирующимся логином"""
         with allure.step("Создание первого курьера"):
-            courier_data = create_courier()
+            courier_data = get_courier_data()
             response = requests.post(f"{base_url}/api/v1/courier", json=courier_data, timeout=10)
             assert response.status_code == 201
             delete_courier.append({"login": courier_data["login"], "password": courier_data["password"]})
@@ -56,31 +55,21 @@ class TestCourier:
             assert response.json()["message"] == "Этот логин уже используется. Попробуйте другой."
     
     @allure.title("Тест создания курьера без обязательных полей")
-    @pytest.mark.parametrize("payload, expected_status", [
-        ({"password": "pass", "firstName": "Name"}, 400),
-        ({"login": "login", "firstName": "Name"}, 400),
-        ({"login": "login", "password": "pass"}, 409),  # Фактически сервер возвращает 409
-    ])
-    def test_create_courier_missing_field(self, base_url, payload, expected_status):
+    @pytest.mark.parametrize("payload, expected_status, expected_message", COURIER_MISSING_FIELD_DATA)
+    def test_create_courier_missing_field(self, base_url, payload, expected_status, expected_message):
         """Тест создания курьера с отсутствующими обязательными полями"""
         with allure.step(f"Попытка создания курьера без обязательного поля: {payload}"):
             response = requests.post(f"{base_url}/api/v1/courier", json=payload, timeout=10)
         
         with allure.step("Проверка корректного ответа сервера"):
             assert response.status_code == expected_status
-            
-            if expected_status == 400:
-                assert response.json()["message"] == "Недостаточно данных для создания учетной записи"
-            elif expected_status == 409:
-                # Проверяем, что это не связано с дубликатом логина
-                # (хотя такой сценарий маловероятен с случайными данными)
-                pass
+            assert response.json()["message"] == expected_message
     
     @allure.title("Тест успешного логина курьера")
     def test_login_courier_success(self, base_url, delete_courier):
         """Тест успешного логина курьера"""
         with allure.step("Создание курьера для тестирования логина"):
-            courier_data = create_courier()
+            courier_data = get_courier_data()
             response = requests.post(f"{base_url}/api/v1/courier", json=courier_data, timeout=10)
             assert response.status_code == 201
             delete_courier.append({"login": courier_data["login"], "password": courier_data["password"]})
@@ -99,7 +88,7 @@ class TestCourier:
     def test_login_courier_invalid_credentials(self, base_url, delete_courier):
         """Тест логина с неверными учетными данными"""
         with allure.step("Создание курьера"):
-            courier_data = create_courier()
+            courier_data = get_courier_data()
             response = requests.post(f"{base_url}/api/v1/courier", json=courier_data, timeout=10)
             assert response.status_code == 201
             delete_courier.append({"login": courier_data["login"], "password": courier_data["password"]})
@@ -110,14 +99,11 @@ class TestCourier:
         
         with allure.step("Проверка, что логин с неверным паролем не удался"):
             assert login_response.status_code == 404
+            assert login_response.json()["message"] == "Учетная запись не найдена"
     
     @allure.title("Тест логина с отсутствующими полями")
-    @pytest.mark.parametrize("payload", [
-        {"login": "nonexistent_user"},
-        {"password": "some_password"},
-        {}
-    ])
-    def test_login_courier_missing_field(self, base_url, payload):
+    @pytest.mark.parametrize("payload, expected_message", LOGIN_MISSING_FIELD_DATA)
+    def test_login_courier_missing_field(self, base_url, payload, expected_message):
         """Тест логина с отсутствующими полями"""
         # Увеличиваем таймаут для этих тестов
         with allure.step(f"Попытка логина с неполными данными: {payload}"):
@@ -125,12 +111,13 @@ class TestCourier:
         
         with allure.step("Проверка корректного ответа сервера"):
             assert response.status_code == 400
+            assert response.json()["message"] == expected_message
     
     @allure.title("Тест успешного удаления курьера")
     def test_delete_courier_success(self, base_url):
         """Тест успешного удаления курьера"""
         with allure.step("Создание курьера"):
-            courier_data = create_courier()
+            courier_data = get_courier_data()
             response = requests.post(f"{base_url}/api/v1/courier", json=courier_data, timeout=10)
             assert response.status_code == 201
         
@@ -149,6 +136,7 @@ class TestCourier:
                                                 json=login_payload, 
                                                 timeout=10)
             assert verify_login_response.status_code == 404
+            assert verify_login_response.json()["message"] == "Учетная запись не найдена"
     
     @allure.title("Тест удаления несуществующего курьера")
     def test_delete_courier_not_found(self, base_url):
@@ -159,6 +147,7 @@ class TestCourier:
         
         with allure.step("Проверка, что курьер не найден"):
             assert delete_response.status_code == 404
+            assert delete_response.json()["message"] == "Курьера с таким id нет."
     
     @allure.title("Тест удаления курьера без указания ID")
     def test_delete_courier_without_id(self, base_url):
@@ -167,5 +156,5 @@ class TestCourier:
             response = requests.delete(f"{base_url}/api/v1/courier/", timeout=10)
         
         with allure.step("Проверка ошибки при отсутствии ID"):
-            # API может вернуть 404, 405 или 400 в зависимости от реализации
-            assert response.status_code in [404, 405, 400]
+            assert response.status_code == 404
+            assert response.json()["message"] == "Not Found."
